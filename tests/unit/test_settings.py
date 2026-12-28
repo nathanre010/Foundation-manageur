@@ -1,0 +1,37 @@
+import pytest
+from pydantic import SecretStr, ValidationError
+
+from config.settings import Settings
+
+
+def test_settings_accept_async_postgres_url() -> None:
+    settings = Settings(
+        DISCORD_TOKEN="discord-token",
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+    )
+
+    assert settings.database_url.get_secret_value().endswith("/db")
+
+
+def test_settings_can_be_loaded_without_discord_token_for_migrations() -> None:
+    settings = Settings(DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db")
+
+    assert settings.discord_token is None
+
+
+def test_settings_reject_sync_postgres_driver() -> None:
+    with pytest.raises(ValidationError, match="postgresql\\+asyncpg"):
+        Settings(
+            DISCORD_TOKEN="discord-token",
+            DATABASE_URL="postgresql://user:pass@localhost/db",
+        )
+
+
+def test_settings_secrets_are_redacted() -> None:
+    settings = Settings(
+        DISCORD_TOKEN="discord-token",
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+    )
+
+    assert isinstance(settings.discord_token, SecretStr)
+    assert "discord-token" not in repr(settings)

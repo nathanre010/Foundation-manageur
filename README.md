@@ -17,6 +17,8 @@ Prérequis : Python 3.12+, PostgreSQL 14+ et un bot Discord créé dans le [port
 3. Ouvrez `.env` et remplacez `DISCORD_TOKEN` et le mot de passe dans `DATABASE_URL`. Renseignez `PROTECT_GUILD_ID` pour restreindre Protect à votre serveur. Les commandes Protect, sauvegardes et Panic Mode restent désactivées tant que ce serveur n'est pas configuré. Relancez ensuite le lanceur.
 4. Invitez le bot dans Discord avec les scopes `bot` et `applications.commands`. `Guilds` est le seul intent requis par défaut. Pour activer la détection des arrivées, autorisez l'intent privilégié `Server Members` dans le portail Discord et mettez `PROTECT_MEMBER_INTENT=true`. Pour l'anti-spam et les liens, autorisez `Message Content` et mettez `PROTECT_MESSAGE_CONTENT_INTENT=true`.
 
+Dans chaque serveur départemental, un administrateur doit ensuite exécuter `/department link-server CODE` et confirmer l'association. Les candidatures `/recruitment apply` ne sont acceptées que depuis le serveur associé au département choisi.
+
 Ne publiez jamais `.env`. Le dépôt ne peut pas contenir votre token privé : le modèle prêt à copier se trouve dans [`.env.example`](.env.example), et le lanceur crée le fichier localement.
 
 ## Commandes

@@ -1,25 +1,19 @@
-"""Schéma initial Foundation Protect.
+"""Ajoute le journal des événements Foundation Protect.
 
-Révision : 0001
+Révision : 0002
+Révision précédente : 0001
 """
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision = "0001"
-down_revision = None
+revision = "0002"
+down_revision = "0001"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    op.create_table(
-        "guild_config",
-        sa.Column("guild_id", sa.BigInteger(), primary_key=True),
-        sa.Column("panic_mode", sa.Boolean(), nullable=False),
-        sa.Column("log_channels", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-    )
     op.create_table(
         "security_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -27,8 +21,7 @@ def upgrade() -> None:
         sa.Column("event_type", sa.String(length=80), nullable=False),
         sa.Column("severity", sa.String(length=20), nullable=False),
         sa.Column("summary", sa.Text(), nullable=False),
-        sa.Column("actor_id", sa.BigInteger(), nullable=True),
-        sa.Column("subject_id", sa.BigInteger(), nullable=True),
+        sa.Column("actor_discord_id", sa.BigInteger(), nullable=True),
         sa.Column("details", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("occurred_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
     )
@@ -42,4 +35,3 @@ def downgrade() -> None:
     op.drop_index("ix_security_events_event_type", table_name="security_events")
     op.drop_index("ix_security_events_guild_id", table_name="security_events")
     op.drop_table("security_events")
-    op.drop_table("guild_config")

@@ -1,89 +1,36 @@
-# Foundation Manager
+# Foundation Manager + Foundation Protect
 
-Bot Discord multi-serveurs pour l’administration de Foundation Roleplay. Le projet est conçu pour centraliser les données de plusieurs serveurs dans PostgreSQL, sans confondre les rôles RP avec la propriété technique du bot.
+Un bot Discord unique pour Foundation Roleplay, avec deux panneaux distincts : **Foundation Manager** pour l'administration RP et **Foundation Protect** pour la sécurité. `/foundation panel` affiche les boutons permettant de choisir un panneau. Le bouton change l'écran affiché, pas le nom, les permissions ou le comportement global du bot.
 
-## Foundation Protect
+## Installation simple
 
-Le dépôt contient aussi l’application indépendante [`Foundation-Protect/`](Foundation-Protect/README.md), dédiée à la sécurité Discord. Elle possède son propre code, ses dépendances et sa base PostgreSQL `foundation_protect`; lancez-la avec `Foundation-Protect/launch.py` ou `Foundation-Protect/lancer.bat`. Elle n’utilise pas la base de Foundation Manager.
+Prérequis : Python 3.12+, PostgreSQL 14+ et un bot Discord créé dans le [portail développeur](https://discord.com/developers/applications).
 
-## État du projet
+1. Créez PostgreSQL et un compte réservés à ce bot :
 
-La fondation comprend le démarrage de `discord.py`, la configuration par variables d’environnement, la connexion asynchrone à PostgreSQL, les premières tables, Alembic, une commande d’état et des éléments visuels réutilisables. Les modules métier (personnel, départements, recrutements, formations, SCP, modération et IA) restent à développer : ils ne sont pas simulés par des commandes factices.
+   ```sql
+   CREATE USER foundation_manager WITH PASSWORD 'CHOISIR_UN_MOT_DE_PASSE';
+   CREATE DATABASE foundation_manager OWNER foundation_manager;
+   ```
 
-## Prérequis
+2. Lancez `lancer.bat` sur Windows ou `python launch.py` sur Linux/macOS. Au premier lancement, le script copie `.env.example` vers `.env`, prépare `.venv`, installe les dépendances, applique les migrations et démarre le bot.
+3. Ouvrez `.env` et remplacez `DISCORD_TOKEN` et le mot de passe dans `DATABASE_URL`. Renseignez `PROTECT_GUILD_ID` pour restreindre le panneau Protect à votre serveur. Relancez ensuite le lanceur.
+4. Invitez le bot dans Discord avec les scopes `bot` et `applications.commands`. Le socle ne demande que l'intent `Guilds`.
 
-- Python 3.12+
-- PostgreSQL 14+
-- Une application et un bot créés dans le [portail développeur Discord](https://discord.com/developers/applications)
-- Les intents `Guilds` activés; aucun intent privilégié n’est nécessaire à cette fondation
+Ne publiez jamais `.env`. Le dépôt ne peut pas contenir votre token privé : le modèle prêt à copier se trouve dans [`.env.example`](.env.example), et le lanceur crée le fichier localement.
 
-## Installation
+## Commandes
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env
-```
+- `/foundation panel` : ouvre le menu de sélection Manager / Protect.
+- `/foundation status` : vérifie la connexion PostgreSQL.
+- `/security scan` : vérifie en lecture seule les permissions sensibles des rôles en cache; nécessite `Gérer le serveur`, le serveur configuré dans `PROTECT_GUILD_ID` et PostgreSQL pour journaliser le résultat.
 
-Renseignez `DISCORD_TOKEN` et `DATABASE_URL` dans `.env`. Exemple d’URL :
+## État réel des fonctions
 
-```text
-postgresql+asyncpg://foundation_manager:mot_de_passe@localhost:5432/foundation_manager
-```
+Les deux panneaux sont réunis dans la même application et la même base, avec un schéma de journal d'audit et d'événements de sécurité. `/security scan` est un outil de vérification en lecture seule; son résultat est conservé dans PostgreSQL et ne déclenche aucune action sur les rôles. L'interface précise les éléments qui restent en développement. **Les protections Anti-Raid, Anti-Nuke, Anti-Spam, sanctions, sauvegardes, restauration et commandes d'administration métier ne sont pas encore opérationnelles**; ne considérez pas ce socle comme une protection de production. Le moteur de risque déterministe est explicatif uniquement et ne sanctionne personne.
 
-Créez la base et son utilisateur PostgreSQL, puis appliquez le schéma :
+La base est commune et les tables Foundation Protect sont ajoutées par une migration sans effacer les données Manager existantes. Les migrations se lancent aussi manuellement avec `alembic upgrade head`. Les tests unitaires se lancent avec `pytest`.
 
-```bash
-alembic upgrade head
-python main.py
-```
+## Identité visuelle
 
-Le bot vérifie la connexion à PostgreSQL avant de se connecter à Discord. En cas d’échec, il s’arrête avec une erreur journalisée sans révéler les secrets.
-
-## Invitation Discord
-
-Dans le portail développeur, générez une URL OAuth2 avec les scopes `bot` et `applications.commands`, puis invitez le bot sur chaque serveur à gérer. N’accordez que les permissions nécessaires aux fonctionnalités activées. Les vérifications d’autorisation des commandes métier et l’association des serveurs seront ajoutées avec leurs modules; la commande `/foundation status` ne réalise aucune action administrative.
-
-## Identité visuelle et embeds
-
-Les embeds partagent un constructeur dans `core/embeds.py`. L’avatar actuellement défini sur le profil du bot est lu à chaque construction, donc le changement d’avatar se répercute sans modifier les commandes. Une bannière peut être fournie pour un embed particulier (`banner_url`) ou par défaut via `EMBED_BANNER_URL`; laisser cette variable vide n’ajoute pas d’image.
-
-Le dossier `emoji/` contient des PNG originaux de 128×128 prêts à être importés comme emojis Discord, ainsi que leur générateur Python autonome. Pour les régénérer :
-
-```bash
-python scripts/generate_emojis.py
-```
-
-## Base de données et migrations
-
-Les premières tables couvrent les identités Discord, les départements, l’association des serveurs, leur configuration et les journaux d’audit. Les changements de schéma doivent être versionnés avec Alembic :
-
-```bash
-alembic revision --autogenerate -m "description"
-alembic upgrade head
-```
-
-Sauvegarde manuelle :
-
-```bash
-pg_dump --format=custom --file=foundation_manager.dump "$DATABASE_URL"
-pg_restore --dbname="$DATABASE_URL" foundation_manager.dump
-```
-
-Stockez les sauvegardes hors du dépôt et testez périodiquement leur restauration.
-
-## Tests
-
-```bash
-pytest
-```
-
-Les tests unitaires n’utilisent pas de base de production. Les tests PostgreSQL d’intégration nécessiteront une base de test dédiée avant d’être ajoutés.
-
-## Sécurité
-
-- Ne commitez jamais `.env`, les tokens, ni les mots de passe.
-- Le propriétaire technique du bot et la Direction RP sont des rôles distincts.
-- Les données SCP sont fictives et propres à l’univers RP.
-- Les journaux d’audit sont ajoutés par le code applicatif; PostgreSQL doit aussi être protégé par des sauvegardes et des droits d’accès appropriés.
+Les embeds reprennent l'avatar actuel du bot. `EMBED_BANNER_URL` permet d'ajouter une bannière. Les PNG d'emojis originaux sont disponibles dans `emoji/`.

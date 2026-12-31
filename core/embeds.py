@@ -22,3 +22,17 @@ def create_embed(
     if selected_banner:
         embed.set_image(url=selected_banner)
     return embed
+
+
+def create_dashboard_embed(
+    bot: discord.Client,
+    *,
+    title: str,
+    description: str,
+    fields: list[tuple[str, str, bool]] | None = None,
+    color: discord.Colour = discord.Colour.from_rgb(16, 43, 76),
+) -> discord.Embed:
+    embed = create_embed(bot, title=title, description=description, color=color)
+    for name, value, inline in fields or []:
+        embed.add_field(name=name, value=value, inline=inline)
+    return embed

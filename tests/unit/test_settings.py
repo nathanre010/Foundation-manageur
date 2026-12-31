@@ -35,3 +35,23 @@ def test_settings_secrets_are_redacted() -> None:
 
     assert isinstance(settings.discord_token, SecretStr)
     assert "discord-token" not in repr(settings)
+
+
+def test_settings_accept_empty_optional_ids() -> None:
+    settings = Settings(
+        DISCORD_TOKEN="discord-token",
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+        BOT_OWNER_ID="",
+        PROTECT_GUILD_ID="",
+    )
+
+    assert settings.bot_owner_id is None
+    assert settings.protect_guild_id is None
+
+
+def test_settings_reject_invalid_database_url() -> None:
+    with pytest.raises(ValidationError, match="postgresql\\+asyncpg"):
+        Settings(
+            DISCORD_TOKEN="discord-token",
+            DATABASE_URL="postgresql://user:pass@localhost/db",
+        )

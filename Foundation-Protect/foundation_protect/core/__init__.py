@@ -1,1 +1,0 @@
-"""Noyau de l'application."""

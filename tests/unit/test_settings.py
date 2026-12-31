@@ -2,6 +2,7 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from config.settings import Settings
+from main import format_configuration_error
 
 
 def test_settings_accept_async_postgres_url() -> None:
@@ -93,3 +94,14 @@ def test_settings_reject_invalid_bot_owner_ids() -> None:
             DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
             BOT_OWNER_ID="123, owner",
         )
+
+
+def test_missing_database_url_has_hosting_configuration_instructions() -> None:
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(DISCORD_TOKEN="discord-token")
+
+    message = format_configuration_error(exc_info.value)
+
+    assert "DATABASE_URL" in message
+    assert "panneau d'hébergement" in message
+    assert "postgresql+asyncpg://" in message

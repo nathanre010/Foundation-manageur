@@ -21,6 +21,8 @@ Dans chaque serveur départemental, un administrateur doit ensuite exécuter `/d
 
 Ne publiez jamais `.env`. Le dépôt ne peut pas contenir votre token privé : le modèle prêt à copier se trouve dans [`.env.example`](.env.example), et le lanceur crée le fichier localement.
 
+Sur un hébergeur qui démarre directement `main.py`, ajoutez aussi `DATABASE_URL` dans les variables d'environnement du panneau (nom exact, en majuscules); un `.env` local n'est pas toujours créé ni utilisé par l'hébergeur.
+
 ## Commandes
 
 - `/foundation panel` : ouvre le menu de sélection Manager / Protect.

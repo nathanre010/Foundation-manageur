@@ -48,3 +48,5 @@ La base est commune et les tables Foundation Protect sont ajoutées par une migr
 Les embeds reprennent l'avatar actuel du bot. `EMBED_BANNER_URL` permet d'ajouter une bannière. Les PNG d'emojis originaux sont disponibles dans `emoji/`.
 
 `MANAGER_ADMIN_ROLE_IDS` et `PROTECT_ADMIN_ROLE_IDS` acceptent des IDs de rôles Discord séparés par des virgules. Quand ces IDs sont configurés, seuls les membres ayant ces rôles peuvent utiliser les commandes de gestion correspondantes; sinon le bot utilise la permission Discord « Gérer le serveur » comme mode de premier démarrage. Les noms de rôles ne sont jamais utilisés comme contrôle d'accès.
+
+`BOT_OWNER_ID` accepte un ou plusieurs IDs Discord séparés par des virgules et les transmet au contrôle propriétaire intégré de `discord.py`.

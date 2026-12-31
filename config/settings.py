@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     discord_token: SecretStr | None = Field(default=None, validation_alias="DISCORD_TOKEN")
     database_url: SecretStr = Field(validation_alias="DATABASE_URL")
-    bot_owner_id: int | None = Field(default=None, validation_alias="BOT_OWNER_ID")
+    bot_owner_ids_raw: str = Field(default="", validation_alias="BOT_OWNER_ID")
     embed_banner_url: str | None = Field(default=None, validation_alias="EMBED_BANNER_URL")
     protect_guild_id: int | None = Field(default=None, validation_alias="PROTECT_GUILD_ID")
     protect_log_channel_id: int | None = Field(default=None, validation_alias="PROTECT_LOG_CHANNEL_ID")
@@ -57,18 +57,22 @@ class Settings(BaseSettings):
             raise ValueError("LOG_LEVEL doit être DEBUG, INFO, WARNING, ERROR ou CRITICAL")
         return normalized
 
-    @field_validator("bot_owner_id", "protect_guild_id", "protect_log_channel_id", mode="before")
+    @field_validator("protect_guild_id", "protect_log_channel_id", mode="before")
     @classmethod
     def parse_optional_ids(cls, value: object) -> object:
         return None if value == "" else value
 
-    @field_validator("manager_admin_role_ids_raw", "protect_admin_role_ids_raw")
+    @field_validator("bot_owner_ids_raw", "manager_admin_role_ids_raw", "protect_admin_role_ids_raw")
     @classmethod
-    def validate_role_ids(cls, value: str) -> str:
+    def validate_discord_ids(cls, value: str) -> str:
         ids = [item.strip() for item in value.split(",") if item.strip()]
         if any(not item.isdigit() or int(item) <= 0 for item in ids):
-            raise ValueError("Les identifiants de rôles doivent être des IDs Discord séparés par des virgules")
+            raise ValueError("Les IDs Discord doivent être des nombres positifs séparés par des virgules")
         return ",".join(ids)
+
+    @property
+    def bot_owner_ids(self) -> frozenset[int]:
+        return frozenset(int(item) for item in self.bot_owner_ids_raw.split(",") if item)
 
     @property
     def manager_admin_role_ids(self) -> frozenset[int]:

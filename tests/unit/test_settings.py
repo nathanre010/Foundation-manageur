@@ -45,7 +45,7 @@ def test_settings_accept_empty_optional_ids() -> None:
         PROTECT_GUILD_ID="",
     )
 
-    assert settings.bot_owner_id is None
+    assert settings.bot_owner_ids == frozenset()
     assert settings.protect_guild_id is None
 
 
@@ -73,4 +73,23 @@ def test_settings_reject_non_numeric_role_ids() -> None:
             DISCORD_TOKEN="discord-token",
             DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
             MANAGER_ADMIN_ROLE_IDS="Direction",
+        )
+
+
+def test_settings_accept_multiple_bot_owner_ids() -> None:
+    settings = Settings(
+        DISCORD_TOKEN="discord-token",
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+        BOT_OWNER_ID="123, 456",
+    )
+
+    assert settings.bot_owner_ids == frozenset({123, 456})
+
+
+def test_settings_reject_invalid_bot_owner_ids() -> None:
+    with pytest.raises(ValidationError, match="IDs Discord"):
+        Settings(
+            DISCORD_TOKEN="discord-token",
+            DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+            BOT_OWNER_ID="123, owner",
         )

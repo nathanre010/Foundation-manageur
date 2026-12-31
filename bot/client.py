@@ -31,7 +31,11 @@ class FoundationBot(commands.Bot):
         intents.guilds = True
         intents.members = settings.protect_member_intent
         intents.message_content = settings.protect_message_content_intent
-        super().__init__(command_prefix=commands.when_mentioned, intents=intents)
+        super().__init__(
+            command_prefix=commands.when_mentioned,
+            intents=intents,
+            owner_ids=settings.bot_owner_ids or None,
+        )
         self.settings = settings
         self.engine = engine
         self.anti_raid = AntiRaidMonitor(

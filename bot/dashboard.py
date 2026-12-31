@@ -17,11 +17,15 @@ class FoundationDashboard(discord.ui.View):
             description="Centre d'administration de Foundation Roleplay.",
             fields=[
                 ("État", "Socle connecté", True),
-                ("Serveurs", "Architecture multi-serveurs prévue", True),
-                ("Modules", "Personnel, départements, recrutements, formations et SCP",
+                ("Disponible", "`/department list|create`, `/personnel create|list|view`",
                  False),
-                ("Disponibilité", "Les commandes métier sont en cours de développement.",
+                ("Actions confirmées", "Grades, transferts, archivages et réintégrations.",
                  False),
+                ("Candidatures et SCP", "`/recruitment apply|list|decide`, `/scp create|list|view|report`",
+                 False),
+                ("Formations", "`/training create|list|enroll|validate|history`",
+                 False),
+                ("À venir", "Examens personnalisables et rôles Discord synchronisés.", False),
             ],
         )
         await interaction.response.edit_message(embed=embed, view=self)
@@ -40,15 +44,32 @@ class FoundationDashboard(discord.ui.View):
                 ephemeral=True,
             )
             return
+        active_detections = []
+        if self.settings.protect_member_intent:
+            active_detections.append("anti-raid / ajout de bots")
+        if self.settings.protect_message_content_intent:
+            active_detections.append("anti-spam / invitations Discord")
+        detection_status = (
+            "Alertes activées : " + ", ".join(active_detections)
+            if active_detections
+            else "Détections désactivées : activez les intents requis dans `.env` et le portail Discord."
+        )
         embed = create_dashboard_embed(
             self.bot,
             title="Foundation Protect",
             description="Centre de contrôle de sécurité de Foundation Roleplay.",
             fields=[
-                ("État", "Socle connecté · protections automatiques inactives", False),
-                ("Mode d'urgence", "Inactif", True),
-                ("Alertes", "Aucune protection n'est encore activée", True),
+                ("État", "Surveillance en alerte uniquement; aucune sanction automatique.", False),
+                ("Détections", detection_status, False),
+                ("Mode d'urgence", "Consultez `/security panic status`", True),
+                ("Alertes", "Événements enregistrés dans PostgreSQL", True),
                 ("Disponible", "Analyse en lecture seule des rôles : `/security scan`",
+                 False),
+                ("Mode d'urgence", "`/security panic enable|disable|status`",
+                 False),
+                ("Sauvegardes", "`/backup create|list|compare` · instantanés de configuration",
+                 False),
+                ("Rapports", "`/security history` · `/statistics security`",
                  False),
                 ("Modules prévus", "Anti-Raid, Anti-Nuke, Anti-Spam, sauvegardes et rapports",
                  False),

@@ -55,3 +55,22 @@ def test_settings_reject_invalid_database_url() -> None:
             DISCORD_TOKEN="discord-token",
             DATABASE_URL="postgresql://user:pass@localhost/db",
         )
+
+
+def test_settings_parse_role_ids_as_discord_snowflakes() -> None:
+    settings = Settings(
+        DISCORD_TOKEN="discord-token",
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+        MANAGER_ADMIN_ROLE_IDS="123, 456",
+    )
+
+    assert settings.manager_admin_role_ids == frozenset({123, 456})
+
+
+def test_settings_reject_non_numeric_role_ids() -> None:
+    with pytest.raises(ValidationError, match="IDs Discord"):
+        Settings(
+            DISCORD_TOKEN="discord-token",
+            DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
+            MANAGER_ADMIN_ROLE_IDS="Direction",
+        )

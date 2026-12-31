@@ -23,6 +23,15 @@ class Settings(BaseSettings):
     embed_banner_url: str | None = Field(default=None, validation_alias="EMBED_BANNER_URL")
     protect_guild_id: int | None = Field(default=None, validation_alias="PROTECT_GUILD_ID")
     protect_log_channel_id: int | None = Field(default=None, validation_alias="PROTECT_LOG_CHANNEL_ID")
+    manager_admin_role_ids_raw: str = Field(default="", validation_alias="MANAGER_ADMIN_ROLE_IDS")
+    protect_admin_role_ids_raw: str = Field(default="", validation_alias="PROTECT_ADMIN_ROLE_IDS")
+    protect_member_intent: bool = Field(default=False, validation_alias="PROTECT_MEMBER_INTENT")
+    protect_message_content_intent: bool = Field(default=False, validation_alias="PROTECT_MESSAGE_CONTENT_INTENT")
+    anti_raid_window_seconds: int = Field(default=30, validation_alias="ANTI_RAID_WINDOW_SECONDS", ge=5, le=600)
+    anti_raid_join_threshold: int = Field(default=8, validation_alias="ANTI_RAID_JOIN_THRESHOLD", ge=2, le=100)
+    anti_spam_window_seconds: int = Field(default=8, validation_alias="ANTI_SPAM_WINDOW_SECONDS", ge=2, le=120)
+    anti_spam_message_threshold: int = Field(default=6, validation_alias="ANTI_SPAM_MESSAGE_THRESHOLD", ge=3, le=50)
+    anti_spam_mention_threshold: int = Field(default=5, validation_alias="ANTI_SPAM_MENTION_THRESHOLD", ge=2, le=50)
     ai_provider: str | None = Field(default=None, validation_alias="AI_PROVIDER")
     ai_enabled: bool = Field(default=False, validation_alias="AI_ENABLED")
     ai_base_url: str | None = Field(default=None, validation_alias="AI_BASE_URL")
@@ -52,6 +61,22 @@ class Settings(BaseSettings):
     @classmethod
     def parse_optional_ids(cls, value: object) -> object:
         return None if value == "" else value
+
+    @field_validator("manager_admin_role_ids_raw", "protect_admin_role_ids_raw")
+    @classmethod
+    def validate_role_ids(cls, value: str) -> str:
+        ids = [item.strip() for item in value.split(",") if item.strip()]
+        if any(not item.isdigit() or int(item) <= 0 for item in ids):
+            raise ValueError("Les identifiants de rôles doivent être des IDs Discord séparés par des virgules")
+        return ",".join(ids)
+
+    @property
+    def manager_admin_role_ids(self) -> frozenset[int]:
+        return frozenset(int(item) for item in self.manager_admin_role_ids_raw.split(",") if item)
+
+    @property
+    def protect_admin_role_ids(self) -> frozenset[int]:
+        return frozenset(int(item) for item in self.protect_admin_role_ids_raw.split(",") if item)
 
 
 @lru_cache

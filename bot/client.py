@@ -6,10 +6,19 @@ from discord.ext import commands
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from bot.backup_commands import create_backup_group
 from bot.dashboard import FoundationDashboard, create_landing_embed
+from bot.manager_commands import create_manager_groups
+from bot.records_commands import create_records_groups
+from bot.report_commands import create_report_groups
+from bot.security_commands import create_security_commands
+from bot.training_commands import create_training_group
 from config.settings import Settings
+from core.anti_abuse import AntiRaidMonitor, AntiSpamMonitor, contains_discord_invite
 from core.database import check_database, create_session_factory
 from core.embeds import create_embed
+from core.permissions import has_admin_access
+from core.security_events import notify_security_event, record_security_event
 from core.security_scan import scan_dangerous_roles
 from models import SecurityEvent
 
@@ -20,9 +29,20 @@ class FoundationBot(commands.Bot):
     def __init__(self, settings: Settings, engine: AsyncEngine) -> None:
         intents = discord.Intents.none()
         intents.guilds = True
+        intents.members = settings.protect_member_intent
+        intents.message_content = settings.protect_message_content_intent
         super().__init__(command_prefix=commands.when_mentioned, intents=intents)
         self.settings = settings
         self.engine = engine
+        self.anti_raid = AntiRaidMonitor(
+            settings.anti_raid_window_seconds,
+            settings.anti_raid_join_threshold,
+        )
+        self.anti_spam = AntiSpamMonitor(
+            settings.anti_spam_window_seconds,
+            settings.anti_spam_message_threshold,
+            settings.anti_spam_mention_threshold,
+        )
         self.foundation_group = app_commands.Group(
             name="foundation",
             description="Panneaux Foundation Manager et Foundation Protect",
@@ -53,9 +73,18 @@ class FoundationBot(commands.Bot):
             )
         )
         self.tree.add_command(self.foundation_group)
-        self.security_group = app_commands.Group(
-            name="security",
-            description="Vérifications en lecture seule Foundation Protect",
+        for group in create_manager_groups(engine, settings):
+            self.tree.add_command(group)
+        for group in create_records_groups(engine, settings):
+            self.tree.add_command(group)
+        self.tree.add_command(create_training_group(engine, settings))
+        self.tree.add_command(create_backup_group(engine, settings))
+        for group in create_report_groups(engine, settings):
+            self.tree.add_command(group)
+        self.security_group = create_security_commands(
+            engine,
+            settings.protect_guild_id,
+            settings.protect_admin_role_ids,
         )
 
         async def scan_callback(interaction: discord.Interaction) -> None:
@@ -112,9 +141,13 @@ class FoundationBot(commands.Bot):
                 ephemeral=True,
             )
             return
-        if not interaction.permissions.manage_guild:
+        if not has_admin_access(
+            interaction.user,
+            manage_guild=interaction.permissions.manage_guild,
+            configured_role_ids=self.settings.protect_admin_role_ids,
+        ):
             await interaction.response.send_message(
-                "La permission Discord « Gérer le serveur » est requise pour lancer cette analyse.",
+                "Un rôle Protect configuré ou, à défaut, la permission Discord « Gérer le serveur » est requis.",
                 ephemeral=True,
             )
             return
@@ -176,3 +209,152 @@ class FoundationBot(commands.Bot):
     async def on_ready(self) -> None:
         if self.user:
             logger.info("Connecté à Discord sous %s (%s)", self.user, self.user.id)
+
+    async def _log_protection_event(
+        self,
+        *,
+        guild_id: int,
+        event_type: str,
+        severity: str,
+        summary: str,
+        actor_id: int | None = None,
+        details: dict | None = None,
+    ) -> None:
+        try:
+            await record_security_event(
+                self.engine,
+                guild_id=guild_id,
+                event_type=event_type,
+                severity=severity,
+                summary=summary,
+                actor_discord_id=actor_id,
+                details=details,
+            )
+        except SQLAlchemyError:
+            logger.exception("Échec de l'enregistrement de l'événement de sécurité %s", event_type)
+            return
+        await notify_security_event(
+            self,
+            guild_id=guild_id,
+            channel_id=self.settings.protect_log_channel_id,
+            event_type=event_type,
+            severity=severity,
+            summary=summary,
+        )
+
+    async def on_member_join(self, member: discord.Member) -> None:
+        if member.guild.id != self.settings.protect_guild_id:
+            return
+        if member.bot:
+            await self._log_protection_event(
+                guild_id=member.guild.id,
+                event_type="bot_join",
+                severity="warning",
+                summary=f"Nouveau bot rejoint le serveur : {member} ({member.id}).",
+                actor_id=member.id,
+                details={"bot_id": member.id},
+            )
+        if not self.settings.protect_member_intent:
+            return
+        account_age = (discord.utils.utcnow() - member.created_at).total_seconds()
+        signal = self.anti_raid.record_join(account_age)
+        if signal is not None:
+            await self._log_protection_event(
+                guild_id=member.guild.id,
+                event_type="join_burst",
+                severity="high",
+                summary=(
+                    f"Arrivées rapides détectées : {signal.arrivals} membres, dont "
+                    f"{signal.recently_created_accounts} comptes récents."
+                ),
+                actor_id=member.id,
+                details={
+                    "arrivals_in_window": signal.arrivals,
+                    "recent_accounts_in_window": signal.recently_created_accounts,
+                    "window_seconds": self.settings.anti_raid_window_seconds,
+                },
+            )
+
+    async def on_message(self, message: discord.Message) -> None:
+        if (
+            message.author.bot
+            or message.guild is None
+            or message.guild.id != self.settings.protect_guild_id
+            or not self.settings.protect_message_content_intent
+        ):
+            return
+        mention_count = (
+            len(message.mentions)
+            + len(message.role_mentions)
+            + (1 if message.mention_everyone else 0)
+        )
+        signal = self.anti_spam.record_message(
+            message.author.id,
+            message.content,
+            mention_count,
+        )
+        if signal is not None:
+            await self._log_protection_event(
+                guild_id=message.guild.id,
+                event_type="spam_pattern",
+                severity="warning",
+                summary=(
+                    f"Comportement potentiellement répétitif détecté chez "
+                    f"{message.author} ({message.author.id}) : {', '.join(signal.reasons)}."
+                ),
+                actor_id=message.author.id,
+                details={
+                    "reasons": list(signal.reasons),
+                    "message_count": signal.message_count,
+                    "duplicate_count": signal.duplicate_count,
+                    "mention_count": signal.mention_count,
+                },
+            )
+        if contains_discord_invite(message.content):
+            await self._log_protection_event(
+                guild_id=message.guild.id,
+                event_type="discord_invite_link",
+                severity="warning",
+                summary=f"Lien d'invitation Discord détecté dans un message de {message.author.id}.",
+                actor_id=message.author.id,
+                details={"message_id": message.id, "channel_id": message.channel.id},
+            )
+
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
+        if channel.guild.id != self.settings.protect_guild_id:
+            return
+        await self._log_protection_event(
+            guild_id=channel.guild.id,
+            event_type="channel_deleted",
+            severity="warning",
+            summary=(
+                f"Salon supprimé : {channel.name} ({channel.id}). "
+                "L'auteur n'est pas déduit automatiquement des journaux d'audit."
+            ),
+            details={"channel_id": channel.id, "channel_name": channel.name},
+        )
+
+    async def on_guild_role_delete(self, role: discord.Role) -> None:
+        if role.guild.id != self.settings.protect_guild_id:
+            return
+        await self._log_protection_event(
+            guild_id=role.guild.id,
+            event_type="role_deleted",
+            severity="warning",
+            summary=(
+                f"Rôle supprimé : {role.name} ({role.id}). "
+                "L'auteur n'est pas déduit automatiquement des journaux d'audit."
+            ),
+            details={"role_id": role.id, "role_name": role.name},
+        )
+
+    async def on_webhooks_update(self, channel: discord.abc.GuildChannel) -> None:
+        if channel.guild.id != self.settings.protect_guild_id:
+            return
+        await self._log_protection_event(
+            guild_id=channel.guild.id,
+            event_type="webhooks_changed",
+            severity="info",
+            summary=f"Webhooks modifiés dans le salon {channel.name} ({channel.id}).",
+            details={"channel_id": channel.id, "channel_name": channel.name},
+        )

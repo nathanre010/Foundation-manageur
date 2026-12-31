@@ -15,6 +15,26 @@ VENV = ROOT / ".venv"
 ENV_FILE = ROOT / ".env"
 ENV_TEMPLATE = ROOT / ".env.example"
 DEPENDENCY_MARKER = VENV / ".requirements.sha256"
+DATABASE_CHECK = """
+import asyncio
+import sys
+
+from config.settings import get_settings
+from core.database import DatabaseUnavailableError, check_database, create_database_engine
+
+async def check():
+    engine = create_database_engine(get_settings().database_url.get_secret_value())
+    try:
+        await check_database(engine)
+    finally:
+        await engine.dispose()
+
+try:
+    asyncio.run(check())
+except DatabaseUnavailableError as exc:
+    print(exc, file=sys.stderr)
+    raise SystemExit(1)
+"""
 
 
 def venv_python() -> Path:
@@ -70,6 +90,11 @@ def main() -> int:
                     "'Remplacez le mot de passe PostgreSQL dans .env'"
                 ),
             ],
+            cwd=ROOT,
+            check=True,
+        )
+        subprocess.run(
+            [str(python), "-c", DATABASE_CHECK],
             cwd=ROOT,
             check=True,
         )

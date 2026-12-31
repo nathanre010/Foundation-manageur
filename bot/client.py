@@ -15,7 +15,7 @@ from bot.security_commands import create_security_commands
 from bot.training_commands import create_training_group
 from config.settings import Settings
 from core.anti_abuse import AntiRaidMonitor, AntiSpamMonitor, contains_discord_invite
-from core.database import check_database, create_session_factory
+from core.database import DatabaseUnavailableError, check_database, create_session_factory
 from core.embeds import create_embed
 from core.permissions import has_admin_access
 from core.security_events import notify_security_event, record_security_event
@@ -113,7 +113,7 @@ class FoundationBot(commands.Bot):
     async def foundation_status(self, interaction: discord.Interaction) -> None:
         try:
             await check_database(self.engine)
-        except SQLAlchemyError:
+        except DatabaseUnavailableError:
             logger.exception("Échec du contrôle PostgreSQL")
             embed = create_embed(
                 self,

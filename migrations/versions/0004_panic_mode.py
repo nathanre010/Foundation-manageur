@@ -16,12 +16,12 @@ depends_on = None
 def upgrade() -> None:
     op.create_table(
         "panic_sessions",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
         sa.Column("guild_id", sa.BigInteger(), nullable=False),
         sa.Column("started_by", sa.BigInteger(), nullable=False),
         sa.Column("ended_by", sa.BigInteger(), nullable=True),
         sa.Column("reason", sa.Text(), nullable=False),
-        sa.Column("started_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("started_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
     )
     op.create_index(
@@ -35,6 +35,7 @@ def upgrade() -> None:
         ["guild_id"],
         unique=True,
         postgresql_where=sa.text("ended_at IS NULL"),
+        sqlite_where=sa.text("ended_at IS NULL"),
     )
 
 

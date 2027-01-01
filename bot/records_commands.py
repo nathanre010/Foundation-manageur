@@ -125,7 +125,7 @@ def create_records_groups(
             return
         except SQLAlchemyError:
             logger.exception("Impossible d'enregistrer une candidature pour %s", interaction.user.id)
-            await interaction.response.send_message("Enregistrement PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Enregistrement dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             "Candidature enregistrée. La décision sera prise par un responsable.",
@@ -148,7 +148,7 @@ def create_records_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire les candidatures")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if not rows:
             await interaction.response.send_message("Aucune candidature en attente.", ephemeral=True)
@@ -318,7 +318,7 @@ def create_records_groups(
             return
         except SQLAlchemyError:
             logger.exception("Impossible de créer le dossier SCP %s", code)
-            await interaction.response.send_message("Création PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Création dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Dossier fictif **{code} — {name}** créé.",
@@ -338,7 +338,7 @@ def create_records_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire les dossiers SCP")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         text = (
             "\n".join(
@@ -363,7 +363,7 @@ def create_records_groups(
                 row = await session.get(SCPRecord, code)
         except SQLAlchemyError:
             logger.exception("Impossible de consulter le dossier SCP %s", code)
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if row is None:
             await interaction.response.send_message("Dossier introuvable.", ephemeral=True)
@@ -423,7 +423,7 @@ def create_records_groups(
                 )
         except SQLAlchemyError:
             logger.exception("Impossible d'enregistrer le rapport SCP %s", code)
-            await interaction.response.send_message("Enregistrement PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Enregistrement dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Rapport RP ajouté au dossier **{code}**.",

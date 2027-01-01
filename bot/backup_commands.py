@@ -83,7 +83,7 @@ def create_backup_group(
                 backup_id = record.id
         except SQLAlchemyError:
             logger.exception("Impossible d'enregistrer l'instantané du serveur")
-            await interaction.response.send_message("Sauvegarde PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Sauvegarde dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Sauvegarde de configuration créée : `{backup_id}`.\n"
@@ -109,7 +109,7 @@ def create_backup_group(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lister les sauvegardes")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if not records:
             await interaction.response.send_message("Aucune sauvegarde pour ce serveur.", ephemeral=True)
@@ -141,7 +141,7 @@ def create_backup_group(
                 )
         except SQLAlchemyError:
             logger.exception("Impossible de charger la sauvegarde")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if record is None:
             await interaction.response.send_message("Sauvegarde introuvable pour ce serveur.", ephemeral=True)

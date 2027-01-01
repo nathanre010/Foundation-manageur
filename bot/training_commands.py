@@ -88,7 +88,7 @@ def create_training_group(engine: AsyncEngine, settings: Settings) -> app_comman
                 course_id = course.id
         except SQLAlchemyError:
             logger.exception("Impossible de créer la formation")
-            await interaction.response.send_message("Création PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Création dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Formation **{name}** créée pour **{code}**. Référence : `{course_id}`.",
@@ -108,7 +108,7 @@ def create_training_group(engine: AsyncEngine, settings: Settings) -> app_comman
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire les formations")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if not rows:
             await interaction.response.send_message("Aucune formation active.", ephemeral=True)
@@ -177,7 +177,7 @@ def create_training_group(engine: AsyncEngine, settings: Settings) -> app_comman
             return
         except SQLAlchemyError:
             logger.exception("Impossible d'inscrire le membre à la formation")
-            await interaction.response.send_message("Inscription PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Inscription dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Inscription créée : `{enrollment_id}`.",
@@ -261,7 +261,7 @@ def create_training_group(engine: AsyncEngine, settings: Settings) -> app_comman
                     ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire l'historique de formation")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if person is None or not rows:
             await interaction.response.send_message("Aucun historique de formation.", ephemeral=True)

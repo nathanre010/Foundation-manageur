@@ -68,12 +68,12 @@ def create_report_groups(
                 training_count = await session.scalar(select(func.count()).select_from(Training))
         except SQLAlchemyError:
             logger.exception("Impossible de produire les statistiques globales")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         status_lines = "\n".join(f"{status} : {count}" for status, count in people) or "Aucune fiche"
         embed = discord.Embed(
             title="Statistiques Foundation Roleplay",
-            description="Effectifs enregistrés dans PostgreSQL.",
+            description="Effectifs enregistrés dans la base de données.",
             color=discord.Colour.from_rgb(16, 43, 76),
         )
         embed.add_field(name="Personnel", value=status_lines, inline=True)
@@ -104,7 +104,7 @@ def create_report_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de produire les statistiques par département")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         body = "\n".join(f"**{code} — {name}** : {count}" for code, name, count in rows)
         await interaction.response.send_message(body or "Aucun département actif.", ephemeral=True)
@@ -122,7 +122,7 @@ def create_report_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de produire les statistiques de recrutement")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         body = "\n".join(f"**{status}** : {count}" for status, count in rows)
         await interaction.response.send_message(body or "Aucune candidature.", ephemeral=True)
@@ -148,7 +148,7 @@ def create_report_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de produire les statistiques de sécurité")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         body = "\n".join(f"**{severity}** : {count}" for severity, count in rows)
         await interaction.response.send_message(body or "Aucun événement de sécurité.", ephemeral=True)
@@ -167,7 +167,7 @@ def create_report_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de produire les statistiques de formation")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         body = "\n".join(f"**{status}** : {count}" for status, count in rows)
         await interaction.response.send_message(body or "Aucune inscription.", ephemeral=True)
@@ -189,7 +189,7 @@ def create_report_groups(
                 rows = (await session.scalars(query)).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire le journal administratif")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if not rows:
             await interaction.response.send_message("Aucune opération enregistrée.", ephemeral=True)

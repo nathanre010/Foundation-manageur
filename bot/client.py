@@ -72,7 +72,7 @@ class FoundationBot(commands.Bot):
         self.foundation_group.add_command(
             app_commands.Command(
                 name="status",
-                description="Vérifier l'état du bot et de PostgreSQL",
+                description="Vérifier l'état du bot et de sa base de données",
                 callback=status_callback,
             )
         )
@@ -105,7 +105,7 @@ class FoundationBot(commands.Bot):
 
     async def setup_hook(self) -> None:
         await check_database(self.engine)
-        logger.info("Connexion PostgreSQL vérifiée")
+        logger.info("Connexion à la base de données vérifiée")
         await self.tree.sync()
 
     async def close(self) -> None:
@@ -118,7 +118,7 @@ class FoundationBot(commands.Bot):
         try:
             await check_database(self.engine)
         except DatabaseUnavailableError:
-            logger.exception("Échec du contrôle PostgreSQL")
+            logger.exception("Échec du contrôle de la base de données")
             embed = create_embed(
                 self,
                 title="État du système",
@@ -129,7 +129,7 @@ class FoundationBot(commands.Bot):
             embed = create_embed(
                 self,
                 title="État du système",
-                description="Bot connecté à Discord et PostgreSQL opérationnel.",
+                description="Bot connecté à Discord et base de données opérationnelle.",
                 color=discord.Colour.green(),
             )
         await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -183,7 +183,7 @@ class FoundationBot(commands.Bot):
         except SQLAlchemyError:
             logger.exception("Impossible d'enregistrer le résultat de l'analyse de sécurité")
             await interaction.followup.send(
-                "L'analyse n'a pas pu être enregistrée dans le journal PostgreSQL. "
+                "L'analyse n'a pas pu être enregistrée dans le journal de la base de données. "
                 "Aucune modification du serveur n'a été effectuée.",
                 ephemeral=True,
             )
@@ -207,7 +207,9 @@ class FoundationBot(commands.Bot):
                 inline=False,
             )
         if len(findings) > 20:
-            embed.set_footer(text=f"{len(findings) - 20} résultat(s) supplémentaire(s) enregistré(s) dans PostgreSQL")
+            embed.set_footer(
+                text=f"{len(findings) - 20} résultat(s) supplémentaire(s) enregistré(s) dans la base de données"
+            )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
     async def on_ready(self) -> None:

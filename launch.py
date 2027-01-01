@@ -54,7 +54,7 @@ def prepare_environment() -> Path:
     if sys.version_info < (3, 12):
         raise RuntimeError("Python 3.12 ou supérieur est requis.")
     if ensure_env_file():
-        print("Fichier .env créé depuis .env.example : renseignez le token et le mot de passe PostgreSQL.")
+        print("Fichier .env créé depuis .env.example : renseignez le token Discord.")
 
     python = venv_python()
     if not python.exists():
@@ -84,10 +84,7 @@ def main() -> int:
                     "from config.settings import get_settings; "
                     "s=get_settings(); "
                     "t=s.discord_token.get_secret_value() if s.discord_token else ''; "
-                    "assert t.strip() and not t.startswith('COLLER_'), "
-                    "'Remplacez DISCORD_TOKEN dans .env'; "
-                    "assert 'CHOISIR_UN_MOT_DE_PASSE' not in s.database_url.get_secret_value(), "
-                    "'Remplacez le mot de passe PostgreSQL dans .env'"
+                    "assert t.strip() and not t.startswith('COLLER_'), 'Remplacez DISCORD_TOKEN dans .env'"
                 ),
             ],
             cwd=ROOT,
@@ -98,15 +95,13 @@ def main() -> int:
             cwd=ROOT,
             check=True,
         )
-        subprocess.run(
-            [str(python), "-m", "alembic", "upgrade", "head"],
-            cwd=ROOT,
-            check=True,
-        )
         print("Démarrage de Foundation Manager + Protect...")
         return subprocess.run([str(python), str(ROOT / "main.py")], cwd=ROOT).returncode
     except subprocess.CalledProcessError as exc:
-        print(f"Le démarrage a échoué (code {exc.returncode}). Vérifiez .env et PostgreSQL.", file=sys.stderr)
+        print(
+            f"Le démarrage a échoué (code {exc.returncode}). Vérifiez la configuration et l'accès à la base.",
+            file=sys.stderr,
+        )
         return exc.returncode or 1
     except (OSError, RuntimeError) as exc:
         print(f"Impossible de démarrer le bot : {exc}", file=sys.stderr)

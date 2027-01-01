@@ -1,26 +1,15 @@
 import logging
+import subprocess
+import sys
 
 from pydantic import ValidationError
 
 from bot.client import FoundationBot
-from config.settings import get_settings
+from config.settings import PROJECT_ROOT, get_settings
 from core.database import DatabaseUnavailableError, create_database_engine
 
 
 def format_configuration_error(error: ValidationError) -> str:
-    missing_fields = {
-        str(item)
-        for detail in error.errors(include_input=False)
-        if detail["type"] == "missing"
-        for item in detail["loc"]
-    }
-    if "DATABASE_URL" in missing_fields or "database_url" in missing_fields:
-        return (
-            "Configuration manquante : DATABASE_URL. Ajoutez cette variable dans le panneau "
-            "d'hébergement avec l'adresse PostgreSQL fournie par votre hébergeur, au format "
-            "postgresql+asyncpg://UTILISATEUR:MOT_DE_PASSE@HOTE:PORT/NOM_BASE."
-        )
-
     fields = sorted(
         {
             ".".join(str(part) for part in detail["loc"])
@@ -49,6 +38,19 @@ def main() -> int:
         level=getattr(logging, settings.log_level),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    try:
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=PROJECT_ROOT,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        logging.getLogger(__name__).error(
+            "Migration de la base impossible (code %s). Vérifiez la base et l'accès en écriture.",
+            exc.returncode,
+        )
+        return exc.returncode or 1
+
     engine = create_database_engine(settings.database_url.get_secret_value())
     bot = FoundationBot(settings=settings, engine=engine)
     try:

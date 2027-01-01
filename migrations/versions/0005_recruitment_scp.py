@@ -16,7 +16,7 @@ depends_on = None
 def upgrade() -> None:
     op.create_table(
         "recruitments",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
         sa.Column("discord_id", sa.BigInteger(), nullable=False),
         sa.Column("department_code", sa.String(length=12), nullable=False),
         sa.Column("roleplay_name", sa.String(length=100), nullable=False),
@@ -24,7 +24,7 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=20), nullable=False),
         sa.Column("reviewer_discord_id", sa.BigInteger(), nullable=True),
         sa.Column("decision_reason", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint(
             "status IN ('pending', 'accepted', 'rejected', 'withdrawn')",
@@ -40,6 +40,7 @@ def upgrade() -> None:
         ["discord_id", "department_code"],
         unique=True,
         postgresql_where=sa.text("status = 'pending'"),
+        sqlite_where=sa.text("status = 'pending'"),
     )
     op.create_table(
         "scp_records",
@@ -52,17 +53,17 @@ def upgrade() -> None:
         sa.Column("zone", sa.String(length=100), nullable=True),
         sa.Column("summary", sa.Text(), nullable=False),
         sa.Column("created_by", sa.BigInteger(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.ForeignKeyConstraint(["department_code"], ["departments.code"], ondelete="SET NULL"),
     )
     op.create_table(
         "scp_reports",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column("id", sa.Uuid(as_uuid=True), primary_key=True),
         sa.Column("scp_id", sa.String(length=30), nullable=False),
         sa.Column("author_discord_id", sa.BigInteger(), nullable=False),
         sa.Column("report_type", sa.String(length=40), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.ForeignKeyConstraint(["scp_id"], ["scp_records.scp_id"], ondelete="RESTRICT"),
     )
     op.create_index("ix_scp_reports_scp_created", "scp_reports", ["scp_id", "created_at"])

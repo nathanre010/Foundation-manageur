@@ -62,7 +62,7 @@ class FoundationDashboard(discord.ui.View):
                 ("État", "Surveillance en alerte uniquement; aucune sanction automatique.", False),
                 ("Détections", detection_status, False),
                 ("Mode d'urgence", "Consultez `/security panic status`", True),
-                ("Alertes", "Événements enregistrés dans PostgreSQL", True),
+                ("Alertes", "Événements enregistrés dans la base de données", True),
                 ("Disponible", "Analyse en lecture seule des rôles : `/security scan`",
                  False),
                 ("Mode d'urgence", "`/security panic enable|disable|status`",

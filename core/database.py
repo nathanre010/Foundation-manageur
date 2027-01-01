@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
@@ -10,6 +10,11 @@ class DatabaseUnavailableError(RuntimeError):
 
 
 def database_connection_error_message(url: URL) -> str:
+    if url.drivername == "sqlite+aiosqlite":
+        return (
+            f"Impossible d'ouvrir la base SQLite {url.database or 'non définie'}. "
+            "Vérifiez que le dossier de la base existe et que le bot a la permission d'écriture."
+        )
     host = url.host or "non défini"
     port = url.port or 5432
     return (
@@ -20,7 +25,19 @@ def database_connection_error_message(url: URL) -> str:
 
 
 def create_database_engine(database_url: str) -> AsyncEngine:
-    return create_async_engine(database_url, pool_pre_ping=True)
+    engine = create_async_engine(
+        database_url,
+        pool_pre_ping=True,
+        connect_args={"timeout": 30} if database_url.startswith("sqlite+") else {},
+    )
+    if engine.url.drivername == "sqlite+aiosqlite":
+        @event.listens_for(engine.sync_engine, "connect")
+        def enable_sqlite_foreign_keys(connection, _record) -> None:
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
+    return engine
 
 
 def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

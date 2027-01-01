@@ -49,7 +49,7 @@ class ConfirmationView(discord.ui.View):
         try:
             result = await self.action()
         except SQLAlchemyError:
-            logger.exception("Échec PostgreSQL lors d'une action administrative confirmée")
+            logger.exception("Échec de la base de données lors d'une action administrative confirmée")
             result = "L'opération n'a pas pu être enregistrée. Aucune réussite n'est confirmée."
         self.disable_all_items()
         await interaction.response.edit_message(content=result, embed=None, view=self)

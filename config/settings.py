@@ -3,10 +3,14 @@ from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DATABASE_URL = URL.create(
+    "sqlite+aiosqlite",
+    database=str(PROJECT_ROOT / "foundation_manager.db"),
+).render_as_string(hide_password=False)
 
 
 class Settings(BaseSettings):
@@ -18,7 +22,10 @@ class Settings(BaseSettings):
     )
 
     discord_token: SecretStr | None = Field(default=None, validation_alias="DISCORD_TOKEN")
-    database_url: SecretStr = Field(validation_alias="DATABASE_URL")
+    database_url: SecretStr = Field(
+        default=SecretStr(DEFAULT_DATABASE_URL),
+        validation_alias="DATABASE_URL",
+    )
     bot_owner_ids_raw: str = Field(default="", validation_alias="BOT_OWNER_ID")
     embed_banner_url: str | None = Field(default=None, validation_alias="EMBED_BANNER_URL")
     protect_guild_id: int | None = Field(default=None, validation_alias="PROTECT_GUILD_ID")
@@ -38,15 +45,22 @@ class Settings(BaseSettings):
     ai_model: str | None = Field(default=None, validation_alias="AI_MODEL")
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def default_empty_database_url(cls, value: object) -> object:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return DEFAULT_DATABASE_URL
+        return value
+
     @field_validator("database_url")
     @classmethod
     def require_async_postgres(cls, value: SecretStr) -> SecretStr:
         try:
             url = make_url(value.get_secret_value())
         except ArgumentError as exc:
-            raise ValueError("DATABASE_URL n'est pas une URL PostgreSQL valide") from exc
-        if url.drivername != "postgresql+asyncpg":
-            raise ValueError("DATABASE_URL doit utiliser le pilote postgresql+asyncpg")
+            raise ValueError("DATABASE_URL doit être une URL SQLite ou PostgreSQL valide") from exc
+        if url.drivername not in {"sqlite+aiosqlite", "postgresql+asyncpg"}:
+            raise ValueError("DATABASE_URL doit utiliser sqlite+aiosqlite ou postgresql+asyncpg")
         return value
 
     @field_validator("log_level")

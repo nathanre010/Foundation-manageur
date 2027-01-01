@@ -60,7 +60,7 @@ def create_manager_groups(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire les départements")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         description = (
             "\n".join(
@@ -114,7 +114,7 @@ def create_manager_groups(
             return
         except SQLAlchemyError:
             logger.exception("Impossible de créer le département %s", code)
-            await interaction.response.send_message("Création PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Création dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Département **{code} — {name}** créé.",
@@ -137,7 +137,7 @@ def create_manager_groups(
                     return
         except SQLAlchemyError:
             logger.exception("Impossible de valider le département %s", code)
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
 
         async def link_server() -> str:
@@ -241,7 +241,7 @@ def create_manager_groups(
                 )
         except SQLAlchemyError:
             logger.exception("Impossible de réactiver le département %s", code)
-            await interaction.response.send_message("Modification PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Modification de la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(f"Département **{code}** actif.", ephemeral=True)
 
@@ -317,7 +317,7 @@ def create_manager_groups(
             return
         except SQLAlchemyError:
             logger.exception("Impossible de créer la fiche pour le membre %s", member.id)
-            await interaction.response.send_message("Création PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Création dans la base de données impossible.", ephemeral=True)
             return
         await interaction.response.send_message(
             f"Fiche **{personnel_code}** créée pour {member.mention}.",
@@ -347,7 +347,7 @@ def create_manager_groups(
                 }
         except SQLAlchemyError:
             logger.exception("Impossible de lire le personnel")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         lines = [
             f"**FR-{row.id:05d}** — {row.roleplay_name} · {row.rank} · "
@@ -377,7 +377,7 @@ def create_manager_groups(
                 )
         except SQLAlchemyError:
             logger.exception("Impossible de consulter la fiche %s", personnel_code)
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if record is None:
             await interaction.response.send_message("Fiche introuvable.", ephemeral=True)
@@ -421,7 +421,7 @@ def create_manager_groups(
                     ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire l'historique du personnel %s", personnel_code)
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if record is None or not history:
             await interaction.response.send_message("Aucun historique enregistré.", ephemeral=True)

@@ -21,8 +21,8 @@ def upgrade() -> None:
         sa.Column("department_code", sa.String(length=12), nullable=True),
         sa.Column("rank", sa.String(length=80), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False),
-        sa.Column("joined_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("joined_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.ForeignKeyConstraint(["department_code"], ["departments.code"], ondelete="SET NULL"),
     )
     op.create_index("ix_personnel_discord_id", "personnel", ["discord_id"], unique=True)
@@ -35,7 +35,7 @@ def upgrade() -> None:
         sa.Column("new_value", sa.Text(), nullable=True),
         sa.Column("actor_discord_id", sa.BigInteger(), nullable=False),
         sa.Column("reason", sa.Text(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),
         sa.ForeignKeyConstraint(["personnel_id"], ["personnel.id"], ondelete="RESTRICT"),
     )
     op.create_index("ix_personnel_history_personnel_id", "personnel_history", ["personnel_id"])

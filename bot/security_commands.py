@@ -67,7 +67,7 @@ def create_security_commands(
                 )
         except SQLAlchemyError:
             logger.exception("Impossible de lire l'état du Panic Mode")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if active:
             content = f"**Panic Mode actif** depuis <t:{int(active.started_at.timestamp())}:R>.\nMotif : {active.reason}"
@@ -206,7 +206,7 @@ def create_security_commands(
                 ).all()
         except SQLAlchemyError:
             logger.exception("Impossible de lire l'historique de sécurité")
-            await interaction.response.send_message("Lecture PostgreSQL impossible.", ephemeral=True)
+            await interaction.response.send_message("Lecture de la base de données impossible.", ephemeral=True)
             return
         if not events:
             await interaction.response.send_message("Aucun événement de sécurité enregistré.", ephemeral=True)

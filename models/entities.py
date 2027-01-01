@@ -9,13 +9,17 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Text,
+    Uuid,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -58,7 +62,7 @@ class GuildConfig(Base):
     )
     audit_channel_id: Mapped[int | None] = mapped_column(BigInteger)
     embed_banner_url: Mapped[str | None] = mapped_column(Text)
-    settings: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    settings: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -74,13 +78,13 @@ class AuditLog(Base):
         Index("ix_audit_logs_actor_discord_id", "actor_discord_id"),
     )
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     actor_discord_id: Mapped[int | None] = mapped_column(BigInteger)
     action: Mapped[str] = mapped_column(String(80), nullable=False)
     guild_id: Mapped[int | None] = mapped_column(BigInteger)
     target: Mapped[str | None] = mapped_column(String(120))
     reason: Mapped[str | None] = mapped_column(Text)
-    details: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -92,13 +96,13 @@ class SecurityEvent(Base):
         Index("ix_security_events_occurred_at", "occurred_at"),
     )
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     guild_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
     severity: Mapped[str] = mapped_column(String(20), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     actor_discord_id: Mapped[int | None] = mapped_column(BigInteger)
-    details: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -136,7 +140,7 @@ class PersonnelHistory(Base):
     __tablename__ = "personnel_history"
     __table_args__ = (Index("ix_personnel_history_personnel_id", "personnel_id"),)
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     personnel_id: Mapped[int] = mapped_column(ForeignKey("personnel.id", ondelete="RESTRICT"), nullable=False)
     action: Mapped[str] = mapped_column(String(40), nullable=False)
     old_value: Mapped[str | None] = mapped_column(Text)
@@ -159,10 +163,11 @@ class PanicSession(Base):
             "guild_id",
             unique=True,
             postgresql_where=text("ended_at IS NULL"),
+            sqlite_where=text("ended_at IS NULL"),
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     guild_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     started_by: Mapped[int] = mapped_column(BigInteger, nullable=False)
     ended_by: Mapped[int | None] = mapped_column(BigInteger)
@@ -189,10 +194,11 @@ class Recruitment(Base):
             "department_code",
             unique=True,
             postgresql_where=text("status = 'pending'"),
+            sqlite_where=text("status = 'pending'"),
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     discord_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
     department_code: Mapped[str] = mapped_column(ForeignKey("departments.code", ondelete="RESTRICT"))
     roleplay_name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -232,7 +238,7 @@ class SCPReport(Base):
     __tablename__ = "scp_reports"
     __table_args__ = (Index("ix_scp_reports_scp_created", "scp_id", "created_at"),)
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     scp_id: Mapped[str] = mapped_column(ForeignKey("scp_records.scp_id", ondelete="RESTRICT"))
     author_discord_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     report_type: Mapped[str] = mapped_column(String(40), nullable=False)
@@ -247,7 +253,7 @@ class SCPReport(Base):
 class Training(Base):
     __tablename__ = "trainings"
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     department_code: Mapped[str] = mapped_column(ForeignKey("departments.code", ondelete="RESTRICT"))
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -274,10 +280,11 @@ class TrainingEnrollment(Base):
             "personnel_id",
             unique=True,
             postgresql_where=text("status = 'pending'"),
+            sqlite_where=text("status = 'pending'"),
         ),
     )
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     training_id: Mapped[UUID] = mapped_column(ForeignKey("trainings.id", ondelete="RESTRICT"))
     personnel_id: Mapped[int] = mapped_column(ForeignKey("personnel.id", ondelete="RESTRICT"))
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
@@ -295,11 +302,11 @@ class ServerBackup(Base):
     __tablename__ = "server_backups"
     __table_args__ = (Index("ix_server_backups_guild_created", "guild_id", "created_at"),)
 
-    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     guild_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     created_by: Mapped[int] = mapped_column(BigInteger, nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
-    snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    snapshot: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

@@ -2,7 +2,6 @@ import pytest
 from pydantic import SecretStr, ValidationError
 
 from config.settings import Settings
-from main import format_configuration_error
 
 
 def test_settings_accept_async_postgres_url() -> None:
@@ -20,11 +19,17 @@ def test_settings_can_be_loaded_without_discord_token_for_migrations() -> None:
     assert settings.discord_token is None
 
 
-def test_settings_reject_sync_postgres_driver() -> None:
-    with pytest.raises(ValidationError, match="postgresql\\+asyncpg"):
+def test_settings_default_to_sqlite_without_database_url() -> None:
+    settings = Settings(_env_file=None, DISCORD_TOKEN="discord-token", DATABASE_URL="")
+
+    assert settings.database_url.get_secret_value().startswith("sqlite+aiosqlite:///")
+
+
+def test_settings_reject_unsupported_database_driver() -> None:
+    with pytest.raises(ValidationError, match="sqlite\\+aiosqlite"):
         Settings(
             DISCORD_TOKEN="discord-token",
-            DATABASE_URL="postgresql://user:pass@localhost/db",
+            DATABASE_URL="mysql://user:pass@localhost/db",
         )
 
 
@@ -51,10 +56,10 @@ def test_settings_accept_empty_optional_ids() -> None:
 
 
 def test_settings_reject_invalid_database_url() -> None:
-    with pytest.raises(ValidationError, match="postgresql\\+asyncpg"):
+    with pytest.raises(ValidationError, match="SQLite ou PostgreSQL"):
         Settings(
             DISCORD_TOKEN="discord-token",
-            DATABASE_URL="postgresql://user:pass@localhost/db",
+            DATABASE_URL="not-a-database-url",
         )
 
 
@@ -94,14 +99,3 @@ def test_settings_reject_invalid_bot_owner_ids() -> None:
             DATABASE_URL="postgresql+asyncpg://user:pass@localhost/db",
             BOT_OWNER_ID="123, owner",
         )
-
-
-def test_missing_database_url_has_hosting_configuration_instructions() -> None:
-    with pytest.raises(ValidationError) as exc_info:
-        Settings(DISCORD_TOKEN="discord-token")
-
-    message = format_configuration_error(exc_info.value)
-
-    assert "DATABASE_URL" in message
-    assert "panneau d'hébergement" in message
-    assert "postgresql+asyncpg://" in message

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from bot.backup_commands import create_backup_group
 from bot.dashboard import FoundationDashboard, create_landing_embed
 from bot.game_commands import create_game_group
+from bot.member_check import MemberCheckService, create_member_check_command
 from bot.manager_commands import create_manager_groups
 from bot.records_commands import create_records_groups
 from bot.report_commands import create_report_groups
@@ -40,6 +41,7 @@ class FoundationBot(commands.Bot):
         )
         self.settings = settings
         self.engine = engine
+        self.member_check = MemberCheckService()
         self.anti_raid = AntiRaidMonitor(
             settings.anti_raid_window_seconds,
             settings.anti_raid_join_threshold,
@@ -80,6 +82,7 @@ class FoundationBot(commands.Bot):
         )
         self.tree.add_command(self.foundation_group)
         self.tree.add_command(create_game_group())
+        self.tree.add_command(create_member_check_command(self.member_check, settings))
         for group in create_manager_groups(engine, settings):
             self.tree.add_command(group)
         for group in create_records_groups(engine, settings):
@@ -277,6 +280,8 @@ class FoundationBot(commands.Bot):
             return
         account_age = (discord.utils.utcnow() - member.created_at).total_seconds()
         signal = self.anti_raid.record_join(account_age)
+        if not member.bot:
+            await self.member_check.record_real_join(member.guild.id, signal)
         if signal is not None:
             await self._log_protection_event(
                 guild_id=member.guild.id,

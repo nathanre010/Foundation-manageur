@@ -3,6 +3,7 @@ import inspect
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import discord
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from bot.client import FoundationBot
@@ -38,6 +39,7 @@ def test_foundation_status_command_has_valid_callback() -> None:
     assert bot.tree.get_command("security").get_command("panic").get_command("enable") is not None
     assert bot.tree.get_command("scp-game").get_command("containment") is not None
     assert bot.tree.get_command("scp-game").get_command("quiz") is not None
+    assert bot.tree.get_command("member-check") is not None
 
     asyncio.run(bot.close())
 
@@ -73,4 +75,37 @@ def test_invite_firewall_deletes_messages_with_permission(monkeypatch) -> None:
     delete.assert_awaited_once()
     assert bot._log_protection_event.await_args.kwargs["event_type"] == "discord_invite_blocked"
     assert bot._log_protection_event.await_args.kwargs["details"]["deleted"] is True
+    asyncio.run(bot.close())
+
+
+def test_member_check_observes_real_join_events_and_raid_signal() -> None:
+    settings = Settings(
+        _env_file=None,
+        DISCORD_TOKEN="token",
+        PROTECT_GUILD_ID="123456789",
+        PROTECT_MEMBER_INTENT=True,
+        ANTI_RAID_JOIN_THRESHOLD=2,
+    )
+    bot = FoundationBot(settings, create_async_engine(settings.database_url.get_secret_value()))
+    log_event = AsyncMock()
+    bot._log_protection_event = log_event
+    session = bot.member_check.configure(123456789, target_count=2, duration_minutes=10)
+    update_panel = AsyncMock()
+
+    async def run() -> None:
+        await bot.member_check.start(123456789, update_panel)
+        for member_id in (111, 222):
+            member = SimpleNamespace(
+                guild=SimpleNamespace(id=123456789),
+                bot=False,
+                created_at=discord.utils.utcnow(),
+                id=member_id,
+            )
+            await bot.on_member_join(member)
+
+    asyncio.run(run())
+
+    assert session.joined_count == 2
+    assert session.last_signal is not None
+    assert log_event.await_args.kwargs["event_type"] == "join_burst"
     asyncio.run(bot.close())

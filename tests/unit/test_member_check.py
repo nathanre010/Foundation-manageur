@@ -2,7 +2,8 @@ import asyncio
 
 import pytest
 
-from bot.member_check import MemberCheckService
+from bot.member_check import MemberCheckPanel, MemberCheckService
+from config.settings import Settings
 from core.anti_abuse import RaidSignal
 
 
@@ -68,6 +69,65 @@ def test_stale_panel_cannot_control_a_new_session() -> None:
     asyncio.run(run())
 
     assert not new_session.running
+
+
+def test_local_simulation_exercises_detectors_without_creating_discord_members() -> None:
+    settings = Settings(
+        _env_file=None,
+        DISCORD_TOKEN="test-token",
+        ANTI_RAID_JOIN_THRESHOLD=2,
+    )
+    service = MemberCheckService(settings)
+    service.SIMULATION_INTERVAL_SECONDS = 0
+    session = service.configure(guild_id=123, target_count=3, duration_minutes=1)
+    updates: list[int] = []
+
+    async def record_update() -> None:
+        updates.append(session.simulated_count)
+
+    async def run() -> None:
+        await service.start_simulation(123, record_update)
+        assert session.simulation_task is not None
+        await session.simulation_task
+
+    asyncio.run(run())
+
+    assert session.simulated_count == 3
+    assert not session.running
+    assert session.simulation_task is None
+    assert session.simulated_raid_signal is not None
+    assert session.simulated_spam_signal is not None
+    assert {member.status for member in session.simulated_members} == {"online", "idle", "dnd"}
+    assert all(member.name.startswith("Testeur virtuel") for member in session.simulated_members)
+    assert updates[-1] == 3
+    panel = MemberCheckPanel(service, guild_id=123, owner_id=456)
+    simulation_field = next(
+        field
+        for field in panel.make_embed().fields
+        if field.name == "Simulation locale (pas des membres Discord)"
+    )
+    assert "Testeur virtuel" in simulation_field.value
+    assert "Joue à SCP: Containment Breach" in simulation_field.value
+    assert "Anti-raid" in simulation_field.value
+
+
+def test_local_simulation_can_be_cancelled_without_discord_side_effects() -> None:
+    service = MemberCheckService()
+    service.SIMULATION_INTERVAL_SECONDS = 0
+    session = service.configure(guild_id=123, target_count=100, duration_minutes=1)
+
+    async def no_op() -> None:
+        return None
+
+    async def run() -> None:
+        await service.start_simulation(123, no_op)
+        await asyncio.sleep(0)
+        await service.stop_simulation(123, notify=False)
+
+    asyncio.run(run())
+
+    assert session.simulation_task is None
+    assert session.simulated_count < session.target_count
 
 
 @pytest.mark.parametrize(

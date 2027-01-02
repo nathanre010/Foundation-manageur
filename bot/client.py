@@ -42,7 +42,7 @@ class FoundationBot(commands.Bot):
         )
         self.settings = settings
         self.engine = engine
-        self.member_check = MemberCheckService()
+        self.member_check = MemberCheckService(settings)
         self.presence_rotator = PresenceRotator(self.change_presence)
         self.anti_raid = AntiRaidMonitor(
             settings.anti_raid_window_seconds,

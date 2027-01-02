@@ -11,6 +11,7 @@ from bot.dashboard import FoundationDashboard, create_landing_embed
 from bot.game_commands import create_game_group
 from bot.member_check import MemberCheckService, create_member_check_command
 from bot.manager_commands import create_manager_groups
+from bot.presence_commands import PresenceRotator, create_presence_group
 from bot.records_commands import create_records_groups
 from bot.report_commands import create_report_groups
 from bot.security_commands import create_security_commands
@@ -42,6 +43,7 @@ class FoundationBot(commands.Bot):
         self.settings = settings
         self.engine = engine
         self.member_check = MemberCheckService()
+        self.presence_rotator = PresenceRotator(self.change_presence)
         self.anti_raid = AntiRaidMonitor(
             settings.anti_raid_window_seconds,
             settings.anti_raid_join_threshold,
@@ -83,6 +85,7 @@ class FoundationBot(commands.Bot):
         self.tree.add_command(self.foundation_group)
         self.tree.add_command(create_game_group())
         self.tree.add_command(create_member_check_command(self.member_check, settings))
+        self.tree.add_command(create_presence_group(self, settings, self.presence_rotator))
         for group in create_manager_groups(engine, settings):
             self.tree.add_command(group)
         for group in create_records_groups(engine, settings):
@@ -116,9 +119,12 @@ class FoundationBot(commands.Bot):
 
     async def close(self) -> None:
         try:
-            await super().close()
+            await self.presence_rotator.close()
         finally:
-            await self.engine.dispose()
+            try:
+                await super().close()
+            finally:
+                await self.engine.dispose()
 
     async def foundation_status(self, interaction: discord.Interaction) -> None:
         try:

@@ -28,6 +28,7 @@ Sur un hébergeur qui démarre directement `main.py`, configurez `DISCORD_TOKEN`
 - `/training create|list|enroll|validate|history` : gérer les formations et résultats RP; inscription et validation sont journalisées, résultat confirmé.
 - `/security scan` : vérifie en lecture seule les permissions sensibles des rôles en cache; nécessite le serveur configuré dans `PROTECT_GUILD_ID` et la base de données pour journaliser le résultat.
 - `/member-check` : démarre un suivi temporaire réservé aux administrateurs des arrivées de vraies personnes volontaires sur le serveur Protect; affiche le compteur et les signaux anti-raid. Les personnes rejoignent via une invitation normale; le bot ne crée ni n'invite de comptes.
+- `/presence cycle` : fait tourner le statut **En ligne → Absent → Ne pas déranger** selon un intervalle choisi, avec une activité publique comme « Joue à Foundation Protect ». `/presence set` choisit un statut fixe et `/presence stop` arrête la rotation. Ces commandes ne changent que la présence du bot officiel.
 - `/security history` et `/security panic status|enable|disable` : consulter les alertes et gérer l'état d'urgence; activation/désactivation demande un motif et une confirmation interactive.
 - `/backup create|list|compare` : enregistrer et comparer les rôles, salons, catégories et permissions du serveur Protect; aucune restauration automatique n'est effectuée.
 - `/statistics global|department|recruitment|security|training` et `/logs recent` : consulter les agrégats de la base et le journal administratif.

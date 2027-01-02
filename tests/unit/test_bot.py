@@ -40,6 +40,9 @@ def test_foundation_status_command_has_valid_callback() -> None:
     assert bot.tree.get_command("scp-game").get_command("containment") is not None
     assert bot.tree.get_command("scp-game").get_command("quiz") is not None
     assert bot.tree.get_command("member-check") is not None
+    assert bot.tree.get_command("presence").get_command("cycle") is not None
+    assert bot.tree.get_command("presence").get_command("set") is not None
+    assert bot.tree.get_command("presence").get_command("stop") is not None
 
     asyncio.run(bot.close())
 

@@ -138,8 +138,8 @@ def create_presence_group(
     @group.command(name="cycle", description="Faire tourner le statut du bot à intervalle régulier")
     @app_commands.describe(
         interval_minutes="Délai entre les statuts, de 1 à 1440 minutes",
-        activity="Texte public affiché sous le nom du bot",
-        activity_type="Forme d'activité affichée",
+        activity="Texte public affiché (par défaut : Secure, Contain, Protect)",
+        activity_type="Forme d'activité (par défaut : Regarde)",
     )
     @app_commands.choices(
         activity_type=[
@@ -153,8 +153,8 @@ def create_presence_group(
     async def cycle(
         interaction: discord.Interaction,
         interval_minutes: app_commands.Range[int, 1, PresenceRotator.MAX_INTERVAL_MINUTES],
-        activity: str,
-        activity_type: app_commands.Choice[str],
+        activity: str = "Secure, Contain, Protect",
+        activity_type: str = "watching",
     ) -> None:
         if not await authorized(interaction):
             return
@@ -166,7 +166,7 @@ def create_presence_group(
             )
             return
         try:
-            await rotator.start(_make_activity(activity_type.value, activity), interval_minutes)
+            await rotator.start(_make_activity(activity_type, activity), interval_minutes)
         except (ValueError, discord.HTTPException) as exc:
             logger.exception("Impossible de démarrer la rotation du statut")
             await interaction.response.send_message(

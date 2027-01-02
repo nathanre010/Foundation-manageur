@@ -9,7 +9,10 @@ from config.settings import get_settings
 from models import Base
 
 config = context.config
-database_url = get_settings().database_url.get_secret_value()
+database_url = context.get_x_argument(as_dictionary=True).get(
+    "database_url",
+    get_settings().database_url.get_secret_value(),
+)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

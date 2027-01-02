@@ -1,10 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import ArgumentError
+from sqlalchemy.engine import URL
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATABASE_URL = URL.create(
@@ -22,10 +21,8 @@ class Settings(BaseSettings):
     )
 
     discord_token: SecretStr | None = Field(default=None, validation_alias="DISCORD_TOKEN")
-    database_url: SecretStr = Field(
-        default=SecretStr(DEFAULT_DATABASE_URL),
-        validation_alias="DATABASE_URL",
-    )
+    database_url: SecretStr = SecretStr(DEFAULT_DATABASE_URL)
+    discord_application_id: int | None = Field(default=None, validation_alias="DISCORD_APPLICATION_ID")
     bot_owner_ids_raw: str = Field(default="", validation_alias="BOT_OWNER_ID")
     embed_banner_url: str | None = Field(default=None, validation_alias="EMBED_BANNER_URL")
     protect_guild_id: int | None = Field(default=None, validation_alias="PROTECT_GUILD_ID")
@@ -34,6 +31,7 @@ class Settings(BaseSettings):
     protect_admin_role_ids_raw: str = Field(default="", validation_alias="PROTECT_ADMIN_ROLE_IDS")
     protect_member_intent: bool = Field(default=False, validation_alias="PROTECT_MEMBER_INTENT")
     protect_message_content_intent: bool = Field(default=False, validation_alias="PROTECT_MESSAGE_CONTENT_INTENT")
+    protect_delete_invites: bool = Field(default=False, validation_alias="PROTECT_DELETE_INVITES")
     anti_raid_window_seconds: int = Field(default=30, validation_alias="ANTI_RAID_WINDOW_SECONDS", ge=5, le=600)
     anti_raid_join_threshold: int = Field(default=8, validation_alias="ANTI_RAID_JOIN_THRESHOLD", ge=2, le=100)
     anti_spam_window_seconds: int = Field(default=8, validation_alias="ANTI_SPAM_WINDOW_SECONDS", ge=2, le=120)
@@ -45,23 +43,13 @@ class Settings(BaseSettings):
     ai_model: str | None = Field(default=None, validation_alias="AI_MODEL")
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 
-    @field_validator("database_url", mode="before")
-    @classmethod
-    def default_empty_database_url(cls, value: object) -> object:
-        if value is None or (isinstance(value, str) and not value.strip()):
-            return DEFAULT_DATABASE_URL
-        return value
-
-    @field_validator("database_url")
-    @classmethod
-    def require_async_postgres(cls, value: SecretStr) -> SecretStr:
-        try:
-            url = make_url(value.get_secret_value())
-        except ArgumentError as exc:
-            raise ValueError("DATABASE_URL doit être une URL SQLite ou PostgreSQL valide") from exc
-        if url.drivername not in {"sqlite+aiosqlite", "postgresql+asyncpg"}:
-            raise ValueError("DATABASE_URL doit utiliser sqlite+aiosqlite ou postgresql+asyncpg")
-        return value
+    @model_validator(mode="after")
+    def validate_invite_protection_intent(self) -> "Settings":
+        if self.protect_delete_invites and not self.protect_message_content_intent:
+            raise ValueError(
+                "PROTECT_DELETE_INVITES=true nécessite PROTECT_MESSAGE_CONTENT_INTENT=true"
+            )
+        return self
 
     @field_validator("log_level")
     @classmethod
@@ -71,10 +59,14 @@ class Settings(BaseSettings):
             raise ValueError("LOG_LEVEL doit être DEBUG, INFO, WARNING, ERROR ou CRITICAL")
         return normalized
 
-    @field_validator("protect_guild_id", "protect_log_channel_id", mode="before")
+    @field_validator("discord_application_id", "protect_guild_id", "protect_log_channel_id", mode="before")
     @classmethod
     def parse_optional_ids(cls, value: object) -> object:
-        return None if value == "" else value
+        if value == "":
+            return None
+        if value is not None and (not str(value).isdigit() or int(value) <= 0):
+            raise ValueError("L'identifiant Discord doit être un nombre positif")
+        return value
 
     @field_validator("bot_owner_ids_raw", "manager_admin_role_ids_raw", "protect_admin_role_ids_raw")
     @classmethod

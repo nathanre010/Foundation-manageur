@@ -16,10 +16,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-
-JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -62,7 +59,7 @@ class GuildConfig(Base):
     )
     audit_channel_id: Mapped[int | None] = mapped_column(BigInteger)
     embed_banner_url: Mapped[str | None] = mapped_column(Text)
-    settings: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
+    settings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -84,7 +81,7 @@ class AuditLog(Base):
     guild_id: Mapped[int | None] = mapped_column(BigInteger)
     target: Mapped[str | None] = mapped_column(String(120))
     reason: Mapped[str | None] = mapped_column(Text)
-    details: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -102,7 +99,7 @@ class SecurityEvent(Base):
     severity: Mapped[str] = mapped_column(String(20), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     actor_discord_id: Mapped[int | None] = mapped_column(BigInteger)
-    details: Mapped[dict] = mapped_column(JSON_TYPE, default=dict, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -162,7 +159,6 @@ class PanicSession(Base):
             "uq_panic_sessions_one_active_per_guild",
             "guild_id",
             unique=True,
-            postgresql_where=text("ended_at IS NULL"),
             sqlite_where=text("ended_at IS NULL"),
         ),
     )
@@ -193,7 +189,6 @@ class Recruitment(Base):
             "discord_id",
             "department_code",
             unique=True,
-            postgresql_where=text("status = 'pending'"),
             sqlite_where=text("status = 'pending'"),
         ),
     )
@@ -279,7 +274,6 @@ class TrainingEnrollment(Base):
             "training_id",
             "personnel_id",
             unique=True,
-            postgresql_where=text("status = 'pending'"),
             sqlite_where=text("status = 'pending'"),
         ),
     )
@@ -306,7 +300,7 @@ class ServerBackup(Base):
     guild_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     created_by: Mapped[int] = mapped_column(BigInteger, nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
-    snapshot: Mapped[dict] = mapped_column(JSON_TYPE, nullable=False)
+    snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

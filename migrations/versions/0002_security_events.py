@@ -5,7 +5,6 @@ Révision précédente : 0001
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0002"
 down_revision = "0001"
@@ -24,7 +23,7 @@ def upgrade() -> None:
         sa.Column("actor_discord_id", sa.BigInteger(), nullable=True),
         sa.Column(
             "details",
-            sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql"),
+            sa.JSON(),
             nullable=False,
         ),
         sa.Column("occurred_at", sa.DateTime(timezone=True), server_default=sa.text("CURRENT_TIMESTAMP"), nullable=False),

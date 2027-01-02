@@ -1,5 +1,4 @@
 import asyncio
-import os
 import sqlite3
 import subprocess
 import sys
@@ -17,13 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_sqlite_migrations_and_orm_persistence(tmp_path: Path) -> None:
     database_path = tmp_path / "foundation.db"
     database_url = URL.create("sqlite+aiosqlite", database=str(database_path)).render_as_string()
-    environment = os.environ.copy()
-    environment["DATABASE_URL"] = database_url
-
     result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        [sys.executable, "-m", "alembic", "-x", f"database_url={database_url}", "upgrade", "head"],
         cwd=ROOT,
-        env=environment,
         capture_output=True,
         text=True,
         check=False,

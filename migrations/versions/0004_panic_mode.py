@@ -5,7 +5,6 @@ Révision précédente : 0003
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0004"
 down_revision = "0003"
@@ -34,7 +33,6 @@ def upgrade() -> None:
         "panic_sessions",
         ["guild_id"],
         unique=True,
-        postgresql_where=sa.text("ended_at IS NULL"),
         sqlite_where=sa.text("ended_at IS NULL"),
     )
 

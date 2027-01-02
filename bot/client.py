@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from bot.backup_commands import create_backup_group
 from bot.dashboard import FoundationDashboard, create_landing_embed
+from bot.game_commands import create_game_group
 from bot.manager_commands import create_manager_groups
 from bot.records_commands import create_records_groups
 from bot.report_commands import create_report_groups
@@ -35,6 +36,7 @@ class FoundationBot(commands.Bot):
             command_prefix=commands.when_mentioned,
             intents=intents,
             owner_ids=settings.bot_owner_ids or None,
+            application_id=settings.discord_application_id,
         )
         self.settings = settings
         self.engine = engine
@@ -77,6 +79,7 @@ class FoundationBot(commands.Bot):
             )
         )
         self.tree.add_command(self.foundation_group)
+        self.tree.add_command(create_game_group())
         for group in create_manager_groups(engine, settings):
             self.tree.add_command(group)
         for group in create_records_groups(engine, settings):
@@ -214,6 +217,16 @@ class FoundationBot(commands.Bot):
 
     async def on_ready(self) -> None:
         if self.user:
+            if (
+                self.settings.discord_application_id is not None
+                and self.user.id != self.settings.discord_application_id
+            ):
+                logger.error(
+                    "DISCORD_APPLICATION_ID ne correspond pas au bot connecté "
+                    "(configuré=%s, connecté=%s).",
+                    self.settings.discord_application_id,
+                    self.user.id,
+                )
             logger.info("Connecté à Discord sous %s (%s)", self.user, self.user.id)
 
     async def _log_protection_event(
@@ -317,13 +330,38 @@ class FoundationBot(commands.Bot):
                 },
             )
         if contains_discord_invite(message.content):
+            deleted = False
+            delete_error = None
+            if self.settings.protect_delete_invites:
+                bot_member = message.guild.me
+                permissions = message.channel.permissions_for(bot_member) if bot_member else None
+                if permissions and permissions.manage_messages:
+                    try:
+                        await message.delete()
+                        deleted = True
+                    except discord.HTTPException as exc:
+                        delete_error = type(exc).__name__
+                        logger.warning(
+                            "Impossible de supprimer l'invitation Discord (%s).",
+                            type(exc).__name__,
+                        )
+                else:
+                    delete_error = "missing_manage_messages"
             await self._log_protection_event(
                 guild_id=message.guild.id,
-                event_type="discord_invite_link",
+                event_type="discord_invite_blocked" if deleted else "discord_invite_link",
                 severity="warning",
-                summary=f"Lien d'invitation Discord détecté dans un message de {message.author.id}.",
+                summary=(
+                    f"Invitation Discord détectée chez {message.author.id}."
+                    + (" Le message a été supprimé." if deleted else " Le message n'a pas été supprimé.")
+                ),
                 actor_id=message.author.id,
-                details={"message_id": message.id, "channel_id": message.channel.id},
+                details={
+                    "message_id": message.id,
+                    "channel_id": message.channel.id,
+                    "deleted": deleted,
+                    "delete_error": delete_error,
+                },
             )
 
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:

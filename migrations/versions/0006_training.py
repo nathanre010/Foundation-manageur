@@ -5,7 +5,6 @@ Révision précédente : 0005
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0006"
 down_revision = "0005"
@@ -52,7 +51,6 @@ def upgrade() -> None:
         "training_enrollments",
         ["training_id", "personnel_id"],
         unique=True,
-        postgresql_where=sa.text("status = 'pending'"),
         sqlite_where=sa.text("status = 'pending'"),
     )
 
